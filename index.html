@@ -1,9 +1,55 @@
-<!-- ... existing code ... -->
-<body class="bg-gray-50 min-h-screen flex flex-col relative">
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EMCOTIC - Sistema Contable y Gestión</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Firebase SDKs para arquitectura Serverless/Realtime -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
-    <div id="login-view" class="min-h-screen flex flex-col justify-center items-center px-4 bg-[#F8F7F2] absolute inset-0 z-50">
+        const firebaseConfig = {
+            apiKey: "AIzaSyDummyKeyForLocalTestingPleaseIgnore",
+            projectId: "gemini-artifacts",
+            appId: "emcotic-contable-v1"
+        };
+        
+        const app = initializeApp(firebaseConfig);
+        window.db = getFirestore(app);
+        window.auth = getAuth(app);
+        window.collection = collection;
+        window.onSnapshot = onSnapshot;
+        window.addDoc = addDoc;
+        window.updateDoc = updateDoc;
+        window.deleteDoc = deleteDoc;
+        window.doc = doc;
+        window.signInAnonymously = signInAnonymously;
+        window.signInWithCustomToken = signInWithCustomToken;
+    </script>
+
+    <style>
+        body { font-family: 'Poppins', sans-serif; }
+        /* Transiciones suaves para vistas */
+        .view-section {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Ocultar barra de desplazamiento en tablas */
+        .table-container::-webkit-scrollbar { height: 8px; }
+        .table-container::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        .table-container::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .table-container::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
 </head>
-<body class="bg-[#F8F7F2] text-[#4A4A4A] min-h-screen flex flex-col relative" style="font-family: 'Poppins', sans-serif;">
+<body class="bg-[#F8F7F2] text-[#4A4A4A] min-h-screen flex flex-col relative">
 
     <div id="login-view" class="min-h-screen flex flex-col justify-center items-center px-4 z-50">
         
@@ -62,97 +108,590 @@
                 </div>
                 
                 <div class="flex flex-wrap justify-center items-center gap-3">
-<!-- ... existing code ... -->
-            <button onclick="switchTab('usuarios')" id="nav-usuarios" class="flex items-center text-purple-700 font-bold hover:text-purple-900 transition-colors bg-purple-50 px-4 py-2 rounded-full border border-purple-200 shadow-sm text-sm" title="Gestión de Usuarios">
-                👥 Usuarios
-            </button>
+                    <button onclick="switchTab('dashboard')" id="nav-dashboard" class="flex items-center text-[#003366] font-bold hover:bg-blue-50 transition-colors bg-white px-4 py-2 rounded-full border-2 border-[#003366] shadow-sm text-sm">
+                        📊 Dashboard
+                    </button>
+                    <button onclick="switchTab('facturacion')" id="nav-facturacion" class="flex items-center text-gray-600 font-bold hover:text-[#003366] hover:bg-gray-100 transition-colors bg-white px-4 py-2 rounded-full border border-gray-200 shadow-sm text-sm">
+                        📄 Facturación DIAN
+                    </button>
+                    <button onclick="switchTab('comercio')" id="nav-comercio" class="flex items-center text-gray-600 font-bold hover:text-[#003366] hover:bg-gray-100 transition-colors bg-white px-4 py-2 rounded-full border border-gray-200 shadow-sm text-sm">
+                        🚢 COMEX
+                    </button>
+                    <button onclick="switchTab('usuarios')" id="nav-usuarios" class="flex items-center text-gray-600 font-bold hover:text-purple-700 hover:bg-purple-50 transition-colors bg-white px-4 py-2 rounded-full border border-gray-200 shadow-sm text-sm" title="Gestión de Usuarios">
+                        👥 Usuarios
+                    </button>
 
-            <span class="border-l h-6 border-gray-300 hidden md:block"></span>
-            <button onclick="logout()" class="text-sm font-bold text-red-600 hover:text-red-800 transition-colors px-2">Salir</button>
+                    <span class="border-l h-6 border-gray-300 hidden md:block"></span>
+                    <button onclick="logout()" class="text-sm font-bold text-red-600 hover:text-red-800 transition-colors px-2">Salir</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-grow container mx-auto px-6 py-8 max-w-7xl relative">
+            
+            <!-- Notificaciones temporales -->
+            <div id="notificationArea" class="fixed top-24 right-6 z-50 flex flex-col gap-2"></div>
+
+            <!-- VISTA: DASHBOARD -->
+            <div id="view-dashboard" class="view-section block">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+                    <div>
+                        <h1 class="text-3xl font-bold text-[#003366]">Resumen Financiero</h1>
+                        <p class="text-sm text-gray-500 mt-1">Información consolidada de EMCOTIC S.A.S</p>
+                    </div>
+                    
+                    <div class="flex gap-2">
+                        <span class="bg-blue-50 text-[#003366] border border-blue-200 px-3 py-1.5 rounded-lg text-sm font-bold flex items-center">
+                            TRM Hoy: $3.945,20 COP
+                        </span>
+                        <span class="bg-green-50 text-green-700 border border-green-200 px-3 py-1.5 rounded-lg text-sm font-bold flex items-center">
+                            <span class="w-2 h-2 bg-green-500 rounded-full mr-2 animate-pulse"></span>
+                            DIAN: Conectado
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Tarjetas de métricas -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm font-bold text-gray-500 mb-1">Ingresos Mes Actual</p>
+                                <h3 class="text-2xl font-bold text-gray-800">$45.2M</h3>
+                            </div>
+                            <div class="bg-green-100 text-green-600 p-2 rounded-lg">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+                            </div>
+                        </div>
+                        <p class="text-xs text-green-600 font-semibold mt-4">+12% vs mes anterior</p>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm font-bold text-gray-500 mb-1">Cuentas por Cobrar</p>
+                                <h3 class="text-2xl font-bold text-gray-800">$12.5M</h3>
+                            </div>
+                            <div class="bg-amber-100 text-amber-600 p-2 rounded-lg">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            </div>
+                        </div>
+                        <p class="text-xs text-amber-600 font-semibold mt-4">3 facturas vencidas</p>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm font-bold text-gray-500 mb-1">Cuentas por Pagar</p>
+                                <h3 class="text-2xl font-bold text-gray-800">$8.3M</h3>
+                            </div>
+                            <div class="bg-red-100 text-red-600 p-2 rounded-lg">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                            </div>
+                        </div>
+                        <p class="text-xs text-gray-500 font-semibold mt-4">Próximo pago en 5 días</p>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm font-bold text-gray-500 mb-1">Impuestos Prov. (IVA)</p>
+                                <h3 class="text-2xl font-bold text-gray-800">$4.1M</h3>
+                            </div>
+                            <div class="bg-purple-100 text-purple-600 p-2 rounded-lg">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"></path></svg>
+                            </div>
+                        </div>
+                        <p class="text-xs text-purple-600 font-semibold mt-4">Bimestre Ene-Feb</p>
+                    </div>
+                </div>
+
+                <!-- Gráfico placeholder y Actividad Reciente -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 bg-white rounded-2xl border border-gray-200 shadow-sm p-6 flex flex-col">
+                        <h3 class="font-bold text-[#003366] mb-4">Flujo de Caja (Últimos 6 meses)</h3>
+                        <div class="flex-grow flex items-end justify-between gap-2 h-48 mt-4 border-b border-l border-gray-200 pb-2 pl-2">
+                            <!-- Barras estáticas para visualización (Simulado) -->
+                            <div class="w-full bg-blue-100 hover:bg-blue-200 transition-colors rounded-t-sm h-[40%]" title="Octubre: Ingresos $20M"></div>
+                            <div class="w-full bg-blue-100 hover:bg-blue-200 transition-colors rounded-t-sm h-[60%]" title="Noviembre: Ingresos $30M"></div>
+                            <div class="w-full bg-[#003366] hover:bg-blue-800 transition-colors rounded-t-sm h-[90%]" title="Diciembre: Ingresos $45M"></div>
+                            <div class="w-full bg-blue-100 hover:bg-blue-200 transition-colors rounded-t-sm h-[30%]" title="Enero: Ingresos $15M"></div>
+                            <div class="w-full bg-blue-100 hover:bg-blue-200 transition-colors rounded-t-sm h-[50%]" title="Febrero: Ingresos $25M"></div>
+                            <div class="w-full bg-green-500 hover:bg-green-600 transition-colors rounded-t-sm h-[70%]" title="Marzo (Actual): Ingresos $35M"></div>
+                        </div>
+                        <div class="flex justify-between text-xs text-gray-500 font-bold mt-2 px-2">
+                            <span>Oct</span><span>Nov</span><span>Dic</span><span>Ene</span><span>Feb</span><span>Mar</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
+                        <h3 class="font-bold text-[#003366] mb-4">Actividad DIAN Reciente</h3>
+                        <div class="space-y-4">
+                            <div class="flex gap-3 border-b border-gray-100 pb-3">
+                                <div class="bg-green-100 p-2 rounded-full h-fit text-green-600">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-bold text-gray-800">FE-1045 Aceptada</p>
+                                    <p class="text-xs text-gray-500">Cliente: TechCorp S.A.</p>
+                                    <p class="text-xs text-gray-400 mt-1">Hace 2 horas</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-3 border-b border-gray-100 pb-3">
+                                <div class="bg-blue-100 p-2 rounded-full h-fit text-blue-600">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"></path></svg>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-bold text-gray-800">Carga de Nómina Electrónica</p>
+                                    <p class="text-xs text-gray-500">Periodo: Febrero 2026</p>
+                                    <p class="text-xs text-gray-400 mt-1">Ayer, 16:30</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-3">
+                                <div class="bg-amber-100 p-2 rounded-full h-fit text-amber-600">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-bold text-gray-800">Acuse de Recibo Pendiente</p>
+                                    <p class="text-xs text-gray-500">Proveedor: Insumos Globales</p>
+                                    <p class="text-xs text-gray-400 mt-1">Hace 2 días</p>
+                                </div>
+                            </div>
+                        </div>
+                        <button class="w-full mt-4 text-sm text-[#003366] font-bold hover:underline">Ver todo el historial</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-usuarios" class="view-section hidden">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+                    <div>
+                        <h1 class="text-3xl font-bold text-[#003366]">Gestión de Usuarios</h1>
+                        <p class="text-sm text-gray-500 mt-1">Administra los accesos y roles del sistema.</p>
+                    </div>
+                    
+                    <button onclick="openUserModal()" class="flex items-center bg-[#003366] text-white font-bold hover:bg-[#002244] transition-colors px-4 py-2.5 rounded-full shadow-sm text-sm">
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                        Nuevo Usuario
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+                    <div class="table-container">
+                        <table class="w-full text-sm text-left text-gray-600 whitespace-nowrap">
+                            <thead class="text-xs text-gray-700 uppercase bg-gray-50 border-b border-gray-200">
+                                <tr>
+                                    <th scope="col" class="px-6 py-4 font-bold">Nombre</th>
+                                    <th scope="col" class="px-6 py-4 font-bold">Correo (Usuario)</th>
+                                    <th scope="col" class="px-6 py-4 font-bold">Rol</th>
+                                    <th scope="col" class="px-6 py-4 font-bold">Estado</th>
+                                    <th scope="col" class="px-6 py-4 font-bold text-center">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody">
+                                <!-- Renderizado dinámico desde JS -->
+                                <tr><td colspan="5" class="px-6 py-8 text-center text-gray-500">
+                                    <div class="inline-block animate-spin rounded-full h-6 w-6 border-b-2 border-[#003366]"></div>
+                                </td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-facturacion" class="view-section hidden text-center py-20 bg-white rounded-2xl border border-dashed border-gray-300 shadow-sm">
+                <span class="text-6xl mb-4 block">📄</span>
+                <h2 class="text-2xl font-bold text-[#003366] mb-2">Módulo de Facturación DIAN</h2>
+                <p class="text-gray-500 max-w-md mx-auto">Aquí se implementará la creación de facturas electrónicas, notas crédito/débito y conexión con proveedores tecnológicos (ej. Siigo, Alegra o API directa DIAN).</p>
+            </div>
+
+            <div id="view-comercio" class="view-section hidden text-center py-20 bg-white rounded-2xl border border-dashed border-gray-300 shadow-sm">
+                <span class="text-6xl mb-4 block">🚢</span>
+                <h2 class="text-2xl font-bold text-[#003366] mb-2">Comercio Exterior (Comex)</h2>
+                <p class="text-gray-500 max-w-md mx-auto">Control de Importaciones, Exportaciones, DEX, Legalización de divisas e impacto en TRM.</p>
+            </div>
+
+        </main>
+    </div>
+
+    <div id="userModal" class="fixed inset-0 bg-[#003366] bg-opacity-70 hidden z-[100] flex justify-center items-center px-4 backdrop-blur-sm transition-opacity">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col">
+            <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+                <h2 id="modalTitle" class="text-lg font-bold text-[#003366]">Nuevo Usuario</h2>
+                <button onclick="closeUserModal()" class="text-gray-400 hover:text-red-500 transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            
+            <form id="userForm" class="p-6 space-y-4" onsubmit="event.preventDefault(); saveUser();">
+                <input type="hidden" id="userId">
+                
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-1 ml-1">Nombre Completo</label>
+                    <input type="text" id="userName" required class="w-full bg-gray-50 border border-gray-200 text-gray-800 text-sm rounded-xl focus:ring-[#003366] focus:border-[#003366] block p-2.5 outline-none font-medium">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-1 ml-1">Correo Electrónico (Acceso)</label>
+                    <input type="email" id="userEmail" required class="w-full bg-gray-50 border border-gray-200 text-gray-800 text-sm rounded-xl focus:ring-[#003366] focus:border-[#003366] block p-2.5 outline-none font-medium">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-1 ml-1">Rol en el Sistema</label>
+                    <select id="userRole" required class="w-full bg-gray-50 border border-gray-200 text-gray-800 text-sm rounded-xl focus:ring-[#003366] focus:border-[#003366] block p-2.5 outline-none font-medium cursor-pointer">
+                        <option value="Administrador">Administrador (Acceso Total)</option>
+                        <option value="Contador">Contador (Módulo DIAN y Reportes)</option>
+                        <option value="Auxiliar">Auxiliar Contable (Solo Lectura/Borradores)</option>
+                        <option value="Comex">Especialista COMEX (Solo Módulo Exterior)</option>
+                    </select>
+                </div>
+
+                <div class="pt-4 flex gap-3">
+                    <button type="button" onclick="closeUserModal()" class="flex-1 bg-white border border-gray-300 text-gray-700 py-2.5 rounded-xl font-bold text-sm hover:bg-gray-50 transition-colors">Cancelar</button>
+                    <button type="submit" id="saveUserBtn" class="flex-1 bg-[#003366] text-white py-2.5 rounded-xl font-bold text-sm hover:bg-[#002244] transition-colors shadow-sm">Guardar Usuario</button>
+                </div>
+            </form>
         </div>
     </div>
-</header>
-<!-- ... existing code ... -->
-    <div id="view-comercio" class="view-section hidden text-center py-20 bg-white rounded-2xl border border-dashed border-gray-300 shadow-sm">
-        <span class="text-6xl mb-4 block">🚢</span>
-        <h2 class="text-2xl font-bold text-[#003366] mb-2">Comercio Exterior (Comex)</h2>
-        <p class="text-gray-500 max-w-md mx-auto">Control de Importaciones, Exportaciones, DEX, Legalización de divisas e impacto en TRM.</p>
-    </div>
 
-</main>
-</div>
+    <script>
+        // ================= ESTADO Y DATOS DE PRUEBA =================
+        const appId = "emcotic_v1";
+        let usersList = [];
+        let unsubscribeUsers = null;
+        let currentUserData = null;
 
-<!-- MODAL CREAR/EDITAR USUARIO -->
-<!-- ... existing code ... -->
-    const usersCollectionPath = `artifacts/${appId}/public/data/emcotic_users`;
-    const usersRef = collection(db, 'artifacts', appId, 'public', 'data', 'emcotic_users');
+        // Datos iniciales si la DB está vacía
+        const defaultUsers = [
+            { nombre: "Gerencia General", email: "gerencia@emcotic.com", rol: "Administrador", activo: true, fecha: new Date().toISOString() },
+            { nombre: "Área Contable", email: "contabilidad@emcotic.com", rol: "Contador", activo: true, fecha: new Date().toISOString() },
+            { nombre: "Auxiliar Operaciones", email: "auxiliar@emcotic.com", rol: "Auxiliar", activo: true, fecha: new Date().toISOString() }
+        ];
 
-    async function initApp() {
-        try {
-            const token = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
-            if (token) {
-                await signInWithCustomToken(auth, token);
-            } else {
-                await signInAnonymously(auth);
+        // ================= INICIALIZACIÓN FIREBASE (Simulada para visualización segura) =================
+        // Como estamos en un entorno público, limitaremos la escritura real a Firebase y usaremos memoria local si falla,
+        // pero dejaremos la estructura preparada para tu servidor.
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            // Intentamos conectar silenciosamente
+            try {
+                const token = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+                if (token) await signInWithCustomToken(window.auth, token);
+                else await signInAnonymously(window.auth);
+                
+                setupRealtimeUsers();
+            } catch (error) {
+                console.warn("Usando modo memoria local para DB de Usuarios por restricciones de red.");
+                usersList = [...defaultUsers].map((u, i) => ({...u, id: 'local_'+i}));
             }
+        });
+
+        // ================= LÓGICA DE AUTENTICACIÓN =================
+        window.processLogin = function() {
+            const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+            const btn = document.getElementById('loginBtn');
+            const errorDiv = document.getElementById('loginError');
             
-            // Conexión exitosa, empezamos a escuchar la base de datos en segundo plano
-            setupRealtimeUsers();
-        } catch (error) {
-            console.error("Auth Error:", error);
-            document.getElementById('loginError').innerText = "Error de conexión segura al servidor.";
-            document.getElementById('loginError').classList.remove('hidden');
+            btn.innerHTML = '<div class="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div> Validando...';
+            btn.disabled = true;
+            errorDiv.classList.add('hidden');
+
+            setTimeout(() => {
+                // Validación contra lista de usuarios (o admin master)
+                const userExists = usersList.find(u => u.email.toLowerCase() === email && u.activo !== false);
+                
+                if (userExists || email === 'admin@emcotic.com') {
+                    currentUserData = userExists || { nombre: 'Master Admin', rol: 'Administrador' };
+                    
+                    document.getElementById('login-view').classList.add('hidden');
+                    document.getElementById('app-view').classList.remove('hidden');
+                    document.getElementById('app-view').classList.add('flex');
+                    
+                    showNotification(`¡Bienvenido, ${currentUserData.nombre}!`, 'success');
+                } else {
+                    errorDiv.innerText = "Usuario no registrado o inactivo.";
+                    errorDiv.classList.remove('hidden');
+                }
+                
+                btn.innerHTML = 'Ingresar de forma segura';
+                btn.disabled = false;
+            }, 800);
         }
-    }
 
-    window.processLogin = function() {
-        const email = document.getElementById('loginEmail').value.trim().toLowerCase();
-        const btn = document.getElementById('loginBtn');
-        const errorDiv = document.getElementById('loginError');
-        
-        btn.innerHTML = '<div class="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div> Validando...';
-        btn.disabled = true;
-        errorDiv.classList.add('hidden');
-
-        // Simulamos latencia de red para dar sensación de seguridad
-        setTimeout(() => {
-            // Buscamos si el correo escrito existe en nuestra tabla de usuarios dinámicos
-            const userExists = usersList.find(u => u.email.toLowerCase() === email);
+        window.logout = function() {
+            document.getElementById('loginEmail').value = '';
+            document.getElementById('loginPassword').value = '';
+            document.getElementById('login-view').classList.remove('hidden');
+            document.getElementById('app-view').classList.add('hidden');
+            document.getElementById('app-view').classList.remove('flex');
+            currentUserData = null;
             
-            // Permitimos acceso si está registrado, o dejamos un master admin (admin@emcotic.com) por si eliminas todos accidentalmente
-            if (userExists || email === 'admin@emcotic.com') {
-                currentUserData = userExists || { nombre: 'Gerente (Demo)', rol: 'Administrador' };
-                
-                // Ocultamos Login, mostramos Dashboard
-                document.getElementById('login-view').classList.add('hidden');
-                document.getElementById('app-view').classList.remove('hidden');
-                document.getElementById('app-view').classList.add('flex');
-                
-                showNotification(`¡Bienvenido al sistema, ${currentUserData.nombre}!`, 'success');
-            } else {
-                errorDiv.innerText = "Usuario no registrado o credenciales inválidas.";
-                errorDiv.classList.remove('hidden');
+            switchTab('dashboard');
+            showNotification("Sesión cerrada correctamente", "success");
+        }
+
+        // ================= NAVEGACIÓN TABS =================
+        window.switchTab = function(tabId) {
+            // Ocultar todos
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            
+            // Reiniciar botones nav
+            const navBtns = ['dashboard', 'facturacion', 'comercio', 'usuarios'];
+            navBtns.forEach(id => {
+                const btn = document.getElementById(`nav-${id}`);
+                if(btn) {
+                    btn.className = "flex items-center text-gray-600 font-bold hover:text-[#003366] hover:bg-gray-100 transition-colors bg-white px-4 py-2 rounded-full border border-gray-200 shadow-sm text-sm";
+                }
+            });
+
+            // Mostrar el seleccionado
+            const selectedView = document.getElementById(`view-${tabId}`);
+            if(selectedView) selectedView.classList.remove('hidden');
+            
+            // Activar botón nav
+            const activeBtn = document.getElementById(`nav-${tabId}`);
+            if(activeBtn) {
+                // Estilo especial según el tab para mantener la línea visual
+                if(tabId === 'dashboard') {
+                    activeBtn.className = "flex items-center text-[#003366] font-bold hover:bg-blue-50 transition-colors bg-white px-4 py-2 rounded-full border-2 border-[#003366] shadow-sm text-sm";
+                } else if(tabId === 'usuarios') {
+                    activeBtn.className = "flex items-center text-purple-700 font-bold hover:bg-purple-50 transition-colors bg-white px-4 py-2 rounded-full border-2 border-purple-300 shadow-sm text-sm";
+                } else {
+                    activeBtn.className = "flex items-center text-[#003366] font-bold hover:bg-blue-50 transition-colors bg-white px-4 py-2 rounded-full border-2 border-[#003366] shadow-sm text-sm";
+                }
             }
+        }
+
+        // ================= MÓDULO DE USUARIOS (CRUD Optimizado para API Única) =================
+        function setupRealtimeUsers() {
+            try {
+                const usersRef = collection(window.db, 'artifacts', appId, 'emcotic_users');
+                unsubscribeUsers = onSnapshot(usersRef, (snapshot) => {
+                    usersList = [];
+                    snapshot.forEach(doc => {
+                        usersList.push({ id: doc.id, ...doc.data() });
+                    });
+                    
+                    // Si está vacío, sembramos los datos por defecto para demostración
+                    if(usersList.length === 0) {
+                        seedDefaultUsers();
+                    } else {
+                        renderUsersTable();
+                    }
+                }, (error) => {
+                    console.error("Firebase read error", error);
+                    // Fallback visual si falla red
+                    if(usersList.length === 0) usersList = [...defaultUsers].map((u, i) => ({...u, id: 'local_'+i}));
+                    renderUsersTable();
+                });
+            } catch (e) {
+                if(usersList.length === 0) usersList = [...defaultUsers].map((u, i) => ({...u, id: 'local_'+i}));
+                renderUsersTable();
+            }
+        }
+
+        async function seedDefaultUsers() {
+            try {
+                const usersRef = collection(window.db, 'artifacts', appId, 'emcotic_users');
+                for (const user of defaultUsers) {
+                    await addDoc(usersRef, user);
+                }
+            } catch (e) { console.log("Seeding local only"); }
+        }
+
+        function renderUsersTable() {
+            const tbody = document.getElementById('usersTableBody');
+            tbody.innerHTML = '';
+
+            if (usersList.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-8 text-center text-gray-500 font-medium">No hay usuarios registrados.</td></tr>`;
+                return;
+            }
+
+            usersList.forEach(u => {
+                const tr = document.createElement('tr');
+                tr.className = 'border-b border-gray-100 hover:bg-gray-50 transition-colors';
+                
+                // Estilos de Roles
+                let roleColor = 'bg-gray-100 text-gray-800 border-gray-200';
+                if(u.rol === 'Administrador') roleColor = 'bg-red-50 text-red-700 border-red-200';
+                if(u.rol === 'Contador') roleColor = 'bg-blue-50 text-blue-700 border-blue-200';
+                if(u.rol === 'Auxiliar') roleColor = 'bg-green-50 text-green-700 border-green-200';
+                if(u.rol === 'Comex') roleColor = 'bg-purple-50 text-purple-700 border-purple-200';
+
+                // Estado
+                const isActivo = u.activo !== false;
+                const statusBadge = isActivo 
+                    ? `<span class="bg-green-100 text-green-800 text-xs font-bold px-2 py-0.5 rounded border border-green-200">Activo</span>`
+                    : `<span class="bg-gray-100 text-gray-500 text-xs font-bold px-2 py-0.5 rounded border border-gray-200">Inactivo</span>`;
+
+                tr.innerHTML = `
+                    <td class="px-6 py-4 font-bold text-gray-800">${u.nombre}</td>
+                    <td class="px-6 py-4 text-gray-600">${u.email}</td>
+                    <td class="px-6 py-4">
+                        <span class="${roleColor} text-xs font-bold px-2.5 py-1 rounded border">${u.rol}</span>
+                    </td>
+                    <td class="px-6 py-4">${statusBadge}</td>
+                    <td class="px-6 py-4 text-center">
+                        <div class="flex items-center justify-center space-x-2">
+                            <button onclick="editUser('${u.id}')" class="text-blue-600 hover:bg-blue-50 p-1.5 rounded transition-colors" title="Editar">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                            </button>
+                            <button onclick="toggleUserStatus('${u.id}', ${isActivo})" class="${isActivo ? 'text-amber-500 hover:bg-amber-50' : 'text-green-500 hover:bg-green-50'} p-1.5 rounded transition-colors" title="${isActivo ? 'Desactivar Acceso' : 'Activar Acceso'}">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    ${isActivo 
+                                        ? '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"></path>'
+                                        : '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>'
+                                    }
+                                </svg>
+                            </button>
+                            <button onclick="deleteUser('${u.id}', '${u.nombre}')" class="text-red-500 hover:bg-red-50 p-1.5 rounded transition-colors" title="Eliminar definitivamente">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // --- Acciones de Formulario Modal ---
+        window.openUserModal = function() {
+            document.getElementById('userForm').reset();
+            document.getElementById('userId').value = '';
+            document.getElementById('modalTitle').innerText = 'Nuevo Usuario';
+            document.getElementById('userModal').classList.remove('hidden');
+        }
+
+        window.closeUserModal = function() {
+            document.getElementById('userModal').classList.add('hidden');
+        }
+
+        window.editUser = function(id) {
+            const u = usersList.find(user => user.id === id);
+            if(!u) return;
+
+            document.getElementById('userId').value = u.id;
+            document.getElementById('userName').value = u.nombre;
+            document.getElementById('userEmail').value = u.email;
+            document.getElementById('userRole').value = u.rol;
             
-            btn.innerHTML = 'Ingresar de forma segura';
-            btn.disabled = false;
-        }, 1200);
-    }
+            document.getElementById('modalTitle').innerText = 'Editar Usuario';
+            document.getElementById('userModal').classList.remove('hidden');
+        }
 
-    window.logout = function() {
-        // Limpiamos y volvemos al login
-        document.getElementById('loginEmail').value = '';
-        document.getElementById('loginPassword').value = '';
-        document.getElementById('login-view').classList.remove('hidden');
-        document.getElementById('app-view').classList.add('hidden');
-        document.getElementById('app-view').classList.remove('flex');
-        currentUserData = null;
-        
-        // Regresar a la pestaña Dashboard por defecto para la próxima vez
-        switchTab('dashboard');
-        
-        showNotification("Sesión cerrada correctamente", "success");
-    }
+        window.saveUser = async function() {
+            const id = document.getElementById('userId').value;
+            const userData = {
+                nombre: document.getElementById('userName').value.trim(),
+                email: document.getElementById('userEmail').value.trim().toLowerCase(),
+                rol: document.getElementById('userRole').value,
+                fechaModificacion: new Date().toISOString()
+            };
 
-    // ================= "API" ARCHITECTURE PATTERN =================
-<!-- ... existing code ... -->
+            const btn = document.getElementById('saveUserBtn');
+            btn.innerHTML = 'Guardando...';
+            btn.disabled = true;
+
+            try {
+                if (id) {
+                    // Update (Modo Local/Fallback)
+                    if(id.startsWith('local_')) {
+                        const idx = usersList.findIndex(u => u.id === id);
+                        usersList[idx] = { ...usersList[idx], ...userData };
+                        renderUsersTable();
+                    } else {
+                        // Update Firebase
+                        const docRef = doc(window.db, 'artifacts', appId, 'emcotic_users', id);
+                        await updateDoc(docRef, userData);
+                    }
+                    showNotification("Usuario actualizado correctamente", "success");
+                } else {
+                    // Create (Modo Local/Fallback)
+                    userData.activo = true;
+                    userData.fecha = new Date().toISOString();
+                    
+                    try {
+                        const usersRef = collection(window.db, 'artifacts', appId, 'emcotic_users');
+                        await addDoc(usersRef, userData);
+                    } catch (e) {
+                        userData.id = 'local_' + Date.now();
+                        usersList.push(userData);
+                        renderUsersTable();
+                    }
+                    showNotification("Usuario creado correctamente", "success");
+                }
+                closeUserModal();
+            } catch (error) {
+                showNotification("Error al guardar usuario", "error");
+            } finally {
+                btn.innerHTML = 'Guardar Usuario';
+                btn.disabled = false;
+            }
+        }
+
+        window.toggleUserStatus = async function(id, currentStatus) {
+            const newStatus = !currentStatus;
+            try {
+                if(id.startsWith('local_')) {
+                    const idx = usersList.findIndex(u => u.id === id);
+                    usersList[idx].activo = newStatus;
+                    renderUsersTable();
+                } else {
+                    const docRef = doc(window.db, 'artifacts', appId, 'emcotic_users', id);
+                    await updateDoc(docRef, { activo: newStatus });
+                }
+                showNotification(newStatus ? "Usuario reactivado" : "Acceso bloqueado al usuario", newStatus ? "success" : "warning");
+            } catch (e) { showNotification("Error al cambiar estado", "error"); }
+        }
+
+        window.deleteUser = async function(id, nombre) {
+            if(!confirm(`¿Estás seguro de eliminar permanentemente el acceso a ${nombre}?`)) return;
+            
+            try {
+                if(id.startsWith('local_')) {
+                    usersList = usersList.filter(u => u.id !== id);
+                    renderUsersTable();
+                } else {
+                    const docRef = doc(window.db, 'artifacts', appId, 'emcotic_users', id);
+                    await deleteDoc(docRef);
+                }
+                showNotification("Usuario eliminado del sistema", "error");
+            } catch (e) { showNotification("Error al eliminar", "error"); }
+        }
+
+        // ================= SISTEMA DE NOTIFICACIONES TOAST =================
+        function showNotification(message, type = 'success') {
+            const container = document.getElementById('notificationArea');
+            const toast = document.createElement('div');
+            
+            let bgClass = type === 'success' ? 'bg-white border-l-4 border-green-500' : 
+                          type === 'error' ? 'bg-white border-l-4 border-red-500' : 
+                          'bg-white border-l-4 border-amber-500';
+            let textClass = 'text-gray-800 font-medium text-sm';
+            
+            toast.className = `flex items-center p-4 rounded shadow-lg border border-gray-100 ${bgClass} transform transition-all duration-300 translate-x-full opacity-0 max-w-sm w-full`;
+            
+            const icon = type === 'success' ? `<svg class="w-5 h-5 text-green-500 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>` : 
+                         type === 'error' ? `<svg class="w-5 h-5 text-red-500 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>` :
+                         `<svg class="w-5 h-5 text-amber-500 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>`;
+
+            toast.innerHTML = `${icon} <span class="${textClass}">${message}</span>`;
+            
+            container.appendChild(toast);
+            
+            // Animar entrada
+            setTimeout(() => {
+                toast.classList.remove('translate-x-full', 'opacity-0');
+            }, 10);
+            
+            // Animar salida y remover
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-x-full');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+    </script>
+</body>
+</html>
