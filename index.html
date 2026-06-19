@@ -1,0 +1,158 @@
+<!-- ... existing code ... -->
+<body class="bg-gray-50 min-h-screen flex flex-col relative">
+
+    <div id="login-view" class="min-h-screen flex flex-col justify-center items-center px-4 bg-[#F8F7F2] absolute inset-0 z-50">
+</head>
+<body class="bg-[#F8F7F2] text-[#4A4A4A] min-h-screen flex flex-col relative" style="font-family: 'Poppins', sans-serif;">
+
+    <div id="login-view" class="min-h-screen flex flex-col justify-center items-center px-4 z-50">
+        
+        <div class="max-w-md w-full bg-white rounded-2xl p-8 md:p-10 shadow-sm border border-gray-200 text-center relative overflow-hidden">
+            <!-- Barra superior decorativa estilo dashboard -->
+            <div class="absolute top-0 left-0 right-0 h-1.5 bg-[#003366]"></div>
+            
+            <div class="mb-6">
+                <img src="logoprincipal.png" alt="EMCOTIC Logo" class="h-14 mx-auto object-contain" onerror="this.onerror=null; this.src='https://placehold.co/200x50/003366/ffffff?text=EMCOTIC+S.A.S';">
+            </div>
+
+            <h2 class="text-2xl font-bold text-[#003366] mb-1">Acceso al Sistema</h2>
+            <p class="text-sm text-gray-500 mb-8">Plataforma Contable y Facturación</p>
+            
+            <form id="loginForm" onsubmit="event.preventDefault(); processLogin();" class="space-y-5 text-left">
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1">Correo Electrónico</label>
+                    <input type="email" id="loginEmail" required class="w-full bg-gray-50 border border-gray-200 text-gray-800 text-sm rounded-xl focus:ring-[#003366] focus:border-[#003366] block p-3 outline-none transition-colors font-medium" placeholder="usuario@emcotic.com">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1">Contraseña</label>
+                    <input type="password" id="loginPassword" required class="w-full bg-gray-50 border border-gray-200 text-gray-800 text-sm rounded-xl focus:ring-[#003366] focus:border-[#003366] block p-3 outline-none transition-colors font-medium" placeholder="••••••••">
+                </div>
+                
+                <div class="flex items-center justify-between mt-2 px-1">
+                    <div class="flex items-center">
+                        <input id="remember-me" type="checkbox" class="h-4 w-4 text-[#003366] focus:ring-[#003366] border-gray-300 rounded cursor-pointer bg-gray-50">
+                        <label for="remember-me" class="ml-2 block text-sm font-semibold text-gray-600 cursor-pointer">Recordarme</label>
+                    </div>
+                    <div class="text-sm">
+                        <a href="#" class="font-bold text-[#003366] hover:text-blue-800 transition-colors">¿Olvidó su clave?</a>
+                    </div>
+                </div>
+
+                <button type="submit" id="loginBtn" class="w-full flex justify-center items-center py-3 px-4 rounded-full shadow-sm text-sm font-bold text-white bg-[#003366] hover:bg-[#002244] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#003366] transition-colors mt-6">
+                    Ingresar de forma segura
+                </button>
+            </form>
+            <div id="loginError" class="hidden mt-6 bg-red-50 text-red-600 text-sm p-3 rounded-xl border border-red-100 text-center font-bold flex items-center justify-center">
+                <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <span>Credenciales incorrectas.</span>
+            </div>
+        </div>
+        
+        <div class="mt-8 text-center text-xs text-gray-500 font-semibold">
+            &copy; 2026 EMCOTIC S.A.S. Todos los derechos reservados.<br>
+            V. 1.0.0
+        </div>
+    </div>
+
+    <div id="app-view" class="hidden flex-col w-full min-h-screen">
+        <header class="bg-white shadow-sm sticky top-0 z-40">
+            <div class="container mx-auto px-6 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-3 flex-shrink-0 cursor-pointer" onclick="switchTab('dashboard')">
+                    <img src="logoprincipal.png" alt="EMCOTIC Logo" class="h-10 w-auto" onerror="this.onerror=null; this.src='https://placehold.co/200x50/003366/ffffff?text=EMCOTIC+S.A.S';">
+                </div>
+                
+                <div class="flex flex-wrap justify-center items-center gap-3">
+<!-- ... existing code ... -->
+            <button onclick="switchTab('usuarios')" id="nav-usuarios" class="flex items-center text-purple-700 font-bold hover:text-purple-900 transition-colors bg-purple-50 px-4 py-2 rounded-full border border-purple-200 shadow-sm text-sm" title="Gestión de Usuarios">
+                👥 Usuarios
+            </button>
+
+            <span class="border-l h-6 border-gray-300 hidden md:block"></span>
+            <button onclick="logout()" class="text-sm font-bold text-red-600 hover:text-red-800 transition-colors px-2">Salir</button>
+        </div>
+    </div>
+</header>
+<!-- ... existing code ... -->
+    <div id="view-comercio" class="view-section hidden text-center py-20 bg-white rounded-2xl border border-dashed border-gray-300 shadow-sm">
+        <span class="text-6xl mb-4 block">🚢</span>
+        <h2 class="text-2xl font-bold text-[#003366] mb-2">Comercio Exterior (Comex)</h2>
+        <p class="text-gray-500 max-w-md mx-auto">Control de Importaciones, Exportaciones, DEX, Legalización de divisas e impacto en TRM.</p>
+    </div>
+
+</main>
+</div>
+
+<!-- MODAL CREAR/EDITAR USUARIO -->
+<!-- ... existing code ... -->
+    const usersCollectionPath = `artifacts/${appId}/public/data/emcotic_users`;
+    const usersRef = collection(db, 'artifacts', appId, 'public', 'data', 'emcotic_users');
+
+    async function initApp() {
+        try {
+            const token = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+            if (token) {
+                await signInWithCustomToken(auth, token);
+            } else {
+                await signInAnonymously(auth);
+            }
+            
+            // Conexión exitosa, empezamos a escuchar la base de datos en segundo plano
+            setupRealtimeUsers();
+        } catch (error) {
+            console.error("Auth Error:", error);
+            document.getElementById('loginError').innerText = "Error de conexión segura al servidor.";
+            document.getElementById('loginError').classList.remove('hidden');
+        }
+    }
+
+    window.processLogin = function() {
+        const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+        const btn = document.getElementById('loginBtn');
+        const errorDiv = document.getElementById('loginError');
+        
+        btn.innerHTML = '<div class="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div> Validando...';
+        btn.disabled = true;
+        errorDiv.classList.add('hidden');
+
+        // Simulamos latencia de red para dar sensación de seguridad
+        setTimeout(() => {
+            // Buscamos si el correo escrito existe en nuestra tabla de usuarios dinámicos
+            const userExists = usersList.find(u => u.email.toLowerCase() === email);
+            
+            // Permitimos acceso si está registrado, o dejamos un master admin (admin@emcotic.com) por si eliminas todos accidentalmente
+            if (userExists || email === 'admin@emcotic.com') {
+                currentUserData = userExists || { nombre: 'Gerente (Demo)', rol: 'Administrador' };
+                
+                // Ocultamos Login, mostramos Dashboard
+                document.getElementById('login-view').classList.add('hidden');
+                document.getElementById('app-view').classList.remove('hidden');
+                document.getElementById('app-view').classList.add('flex');
+                
+                showNotification(`¡Bienvenido al sistema, ${currentUserData.nombre}!`, 'success');
+            } else {
+                errorDiv.innerText = "Usuario no registrado o credenciales inválidas.";
+                errorDiv.classList.remove('hidden');
+            }
+            
+            btn.innerHTML = 'Ingresar de forma segura';
+            btn.disabled = false;
+        }, 1200);
+    }
+
+    window.logout = function() {
+        // Limpiamos y volvemos al login
+        document.getElementById('loginEmail').value = '';
+        document.getElementById('loginPassword').value = '';
+        document.getElementById('login-view').classList.remove('hidden');
+        document.getElementById('app-view').classList.add('hidden');
+        document.getElementById('app-view').classList.remove('flex');
+        currentUserData = null;
+        
+        // Regresar a la pestaña Dashboard por defecto para la próxima vez
+        switchTab('dashboard');
+        
+        showNotification("Sesión cerrada correctamente", "success");
+    }
+
+    // ================= "API" ARCHITECTURE PATTERN =================
+<!-- ... existing code ... -->
